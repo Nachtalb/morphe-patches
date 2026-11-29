@@ -28,8 +28,9 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
   It needs a GitHub token with `read:packages` in `GITHUB_ACTOR` / `GITHUB_TOKEN`.
 - Apply the `.mpp` with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) or as a local source
   in Morphe Manager.
-- Commits are [semantic](https://www.conventionalcommits.org): `feat:` and `fix:` on `main` create a release,
-  `chore:` does not. Releases are made only by `release.yml`; never edit `patches-list.json`,
+- Work on `dev`. Commits are [semantic](https://www.conventionalcommits.org): `feat:` and `fix:` create a
+  pre-release there, `chore:` does not. Merging `dev` into `main` (no squash) creates the stable release.
+  Morphe Manager reads `main`, or `dev` when "Pre-release patches" is on. Releases are made only by `release.yml`; never edit `patches-list.json`,
   `patches-bundle.json`, `PATCHES.md` or `CHANGELOG.md` by hand.
 
 ## 📜 License
