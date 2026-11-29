@@ -31,10 +31,22 @@ val patchListGeneratorClasspath = configurations.create("patchListGeneratorClass
 dependencies {
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
+    testImplementation(libs.junit)
 
     // Android API level 26 is the minimum API the patches are compiled for (see buildAndroid).
     signature(libs.android.api.signature) { artifact { type = "signature" } }
 }
+
+// Twitch's settings screen shows the bundle version read from this resource.
+val generateVersionResource = tasks.register("generateVersionResource") {
+    val output = layout.buildDirectory.dir("generated/version-resource")
+    val bundleVersion = version.toString()
+    inputs.property("version", bundleVersion)
+    outputs.dir(output)
+    doLast { output.get().file("twitch-patches-version.txt").asFile.writeText(bundleVersion + "\n") }
+}
+
+sourceSets["main"].resources.srcDir(generateVersionResource)
 
 animalsniffer {
     // Checking only the compiled sources would miss bundled dependencies,
@@ -111,7 +123,7 @@ tasks {
 
     // buildAndroid does not depend on check.
     named("buildAndroid") {
-        dependsOn(checkAndroidApi)
+        dependsOn(checkAndroidApi, test, ":extensions:twitch:testDebugUnitTest")
     }
 
     // Used by gradle-semantic-release-plugin.

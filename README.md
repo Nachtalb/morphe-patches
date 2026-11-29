@@ -23,9 +23,11 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🧑‍💻 Development
 
 - Each app has its own package in `patches/src/main/kotlin/io/nachtalb/patches/<app>/` and, when it needs
-  code inside the app, its own extension in `extensions/<app>/`.
-- `./gradlew buildAndroid` runs the extension tests and writes `patches/build/libs/patches-*.mpp`.
+  code inside the app, its own extension in `extensions/<app>/`. Twitch keeps the `dev.twitchpatches`
+  package of [ryykitty/twitch-patched](https://github.com/ryykitty/twitch-patched) it comes from.
+- `./gradlew buildAndroid` runs the patch and extension tests and writes `patches/build/libs/patches-*.mpp`.
   It needs a GitHub token with `read:packages` in `GITHUB_ACTOR` / `GITHUB_TOKEN`.
+- `npm test` runs the Twitch React Native script tests with plain Node.
 - Apply the `.mpp` with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) or as a local source
   in Morphe Manager.
 - Work on `dev`. Commits are [semantic](https://www.conventionalcommits.org): `feat:` and `fix:` create a
