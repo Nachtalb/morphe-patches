@@ -38,11 +38,10 @@ private object AutocompleteEmoteModelFingerprint : Fingerprint(
     ),
 )
 
+// 31.8 builds suggestions in a (String)List query; 32.1.0 inlined it into the view model's update method.
 private class AutocompleteQueryFingerprint(
     constructorRef: String,
 ) : Fingerprint(
-    parameters = listOf(PICKER_STRING),
-    returnType = PICKER_LIST,
     filters = listOf(methodCall(constructorRef)),
 )
 
@@ -64,7 +63,8 @@ private fun BytecodePatchContext.resolveAutocompleteCatalogue(suggestion: ClassD
     val constructor = suggestion.methods.filter { method ->
         method.name == "<init>" && method.parameterTypes.map(CharSequence::toString) == listOf(emoteModel, PICKER_STRING)
     }.uniqueHook("native autocomplete suggestion constructor")
-    val query = AutocompleteQueryFingerprint(constructor.reference).originalMethod
+    val query = AutocompleteQueryFingerprint(constructor.reference).matchAll().map { it.originalMethod }
+        .distinctBy { it.reference }.uniqueHook("native autocomplete suggestion query")
     return query.references().filterIsInstance<MethodReference>().filter {
         it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/CharSequence;") && it.returnType == ARRAY_LIST
     }.uniqueHook("native emote suggestion catalogue")

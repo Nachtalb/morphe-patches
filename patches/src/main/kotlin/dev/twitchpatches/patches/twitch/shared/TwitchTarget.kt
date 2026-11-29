@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.Compatibility
 
 object TwitchTarget {
     const val PACKAGE_NAME = "tv.twitch.android.app"
-    const val BASELINE_VERSION = "31.8.0"
+    const val BASELINE_VERSION = "32.2.0"
 
     val compatibility = Compatibility(
         name = "Twitch",
@@ -17,12 +17,7 @@ object TwitchTarget {
             AppTarget(
                 version = BASELINE_VERSION,
                 isExperimental = false,
-                description = "Latest stable Twitch release. ARM64 build verification.",
-            ),
-            AppTarget(
-                version = "31.9.0_BETA",
-                isExperimental = true,
-                description = "Latest Twitch beta. ARM64 build verification.",
+                description = "Latest stable Twitch release. Every hook resolves against the ARM64 original.",
             ),
         ),
     )

@@ -17,7 +17,12 @@ internal val reactNativeReloadPatch = resourcePatch {
         val icon = exports.resolve("RawIconRefresh", setOf("Path", "default"))
         val toast = exports.resolveObjectExport("default", setOf("SHORT", "LONG", "show", "showWithGravity", "showWithGravityAndOffset"),
             mapOf("show" to 3, "showWithGravity" to 4, "showWithGravityAndOffset" to 6))
-        exports.requireFunctionContract("TheatreContent", 1, setOf("useTheatreData", "refreshVideoToken", "TheatreVideoComposition"))
+        // TheatreContent takes props since 32.1 (Hermes arity 1 -> 2).
+        val contentArity = listOf(1, 2).single { arity ->
+            bundle.functions.any { bundle.strings[it.name] == "TheatreContent" && it.params == arity }
+        }
+        exports.requireFunctionContract("TheatreContent", contentArity,
+            setOf("useTheatreData", "refreshVideoToken", "TheatreVideoComposition"))
         requireReloadCounter(bundle)
         listOf("reload-owner.js", "reload-control.js", "reload-adapters.js").forEach { file ->
             get(RN_ASSET).appendText("\n" + assetSource(file)

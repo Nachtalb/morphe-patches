@@ -50,19 +50,24 @@
             return function () {
                 var hidden = runtime.ui.useEnabled(React, 'hide_hype_trains');
                 var dispatch = original.apply(this, arguments);
-                var select = React.useMemo(function () { return hidden ? function (state) { return state; } : function () { return null; }; }, [hidden]);
-                var state = rawMaybeSelect(select);
+                // Effects list dispatch as a dependency and dispatch from inside, so its identity must not follow the
+                // state. The selector records the latest state and returns a constant to avoid re-rendering callers.
+                var latest = React.useRef(null);
+                var select = React.useMemo(function () {
+                    return function (state) { latest.current = hidden ? state : null; return hidden; };
+                }, [hidden]);
+                var available = rawMaybeSelect(select);
                 return React.useMemo(function () {
-                    if (!hidden || !state || typeof dispatch !== 'function') return dispatch;
-                    var type = require(__TWITCH_UI_TRAIN_RENDERER_MODULE__).hypeTrainHighlightRegistration.type;
-                    var source = carousel(state.highlights);
-                    var visible = source.filter(function (item) { return item.event.type !== type; });
+                    if (!hidden || !available || typeof dispatch !== 'function') return dispatch;
                     return function (action) {
-                        if (!action || action.type !== 'set-current-index') return dispatch(action);
-                        var item = visible[action.index];
+                        var state = latest.current;
+                        if (!state || !action || action.type !== 'set-current-index') return dispatch(action);
+                        var type = require(__TWITCH_UI_TRAIN_RENDERER_MODULE__).hypeTrainHighlightRegistration.type;
+                        var source = carousel(state.highlights);
+                        var item = source.filter(function (entry) { return entry.event.type !== type; })[action.index];
                         if (item) return dispatch(Object.assign({}, action, {index: source.indexOf(item)}));
                     };
-                }, [dispatch, state, hidden]);
+                }, [dispatch, available, hidden]);
             };
         });
     }

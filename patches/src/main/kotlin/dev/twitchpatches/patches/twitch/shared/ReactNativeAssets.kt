@@ -26,7 +26,9 @@ internal val reactNativeAssetsPatch = resourcePatch {
             "qualities", "audioOnly", "playInBackground"))
         val veto = if (bundle.functions.any { bundle.strings[it.name] == "backgroundAudioVeto" })
             exports.resolve("backgroundAudioVeto", setOf("isParticipatingDJ", "chatOnly")) else null
-        if (veto == null) exports.requireFunctionContract("usePlayInBackgroundPreference", 2,
+        // The hook takes no arguments from 32.1.0 on.
+        if (veto == null) exports.requireFunctionContract("usePlayInBackgroundPreference",
+            bundle.functions.single { bundle.strings[it.name] == "usePlayInBackgroundPreference" }.params,
             setOf("backgroundAudioSetting"))
         exports.requireFunctionContract("ViewingOptionsSection", 2,
             setOf("isParticipatingDJ", "onAudioOnlyChange", "ToggleableSettingsListItem"))

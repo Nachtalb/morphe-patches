@@ -3,8 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '../../patches/src/main/resources/reactnative');
-const element = (props, type = 'fixture-view') => Object.freeze({
-    $$typeof: Symbol.for('react.element'), type, key: 'fixture-key', ref: 'fixture-ref', props: Object.freeze(props)
+const element = (props, type = 'fixture-view', key = 'fixture-key') => Object.freeze({
+    $$typeof: Symbol.for('react.element'), type, key, ref: 'fixture-ref', props: Object.freeze(props)
 });
 function setup(adapters) {
     let policy;
@@ -15,6 +15,7 @@ function setup(adapters) {
         useSyncExternalStore(subscribe, snapshot) { hookCalls++; return snapshot(); },
         useMemo(compute) { return compute(); },
         isValidElement(node) { return !!node && node.$$typeof === Symbol.for('react.element'); },
+        createElement(type, props) { const {key = null, ...rest} = props; return element(rest, type, key); },
         cloneElement(node, props) { return {...node, props: {...node.props, ...props}}; },
         memo(type, compare) { return {$$typeof: Symbol.for('react.memo'), type, compare}; }
     };
@@ -46,37 +47,34 @@ function setup(adapters) {
     };
 }
 {
-    const state = setup([['drops-turbo.js', 'DropsHighlightRenderer']]);
-    const claim = () => 'claimed';
-    const progress = element({testID: 'highlight-drops-progress', children: '4/5'});
-    const claimButton = element({testID: 'highlight-drops-claim', onPress: claim});
-    const requirement = element({children: 'Turbo required for this reward'});
-    const button = element({testID: 'highlight-drops-turbo', onPress() { throw new Error('must not invoke'); }});
-    const card = element({children: [progress, element({children: [requirement, button]}), claimButton]});
-    let renders = 0;
-    const original = function () { renders++; return card; };
-    const registration = Object.freeze({renderer: original, label: 'Drops', expandable: true});
-    const exports = state.install({DropsHighlightRenderer: original, dropsHighlightRegistration: registration});
-    const render = exports.DropsHighlightRenderer;
-    assert.equal(exports.dropsHighlightRegistration.renderer, render, 'registration and export use the same adapted renderer');
-    assert.equal(exports.dropsHighlightRegistration.label, 'Drops');
-    assert.equal(registration.renderer, original, 'registration cache remains unchanged');
+    const state = setup([['drops-summary-turbo.js', 'DropsHighlightSummary']]);
+    const featured = Object.freeze({requirementType: 'TURBO'});
+    let kind = 'turbo', received;
+    const button = suffix => element({testID: `highlight-drops-${suffix}`, onPress: () => suffix});
+    const Cta = props => { received = props; return kind ? button(kind) : null; };
+    const trailing = element({testID: 'trailing'}), progress = element({children: '4/5'});
+    const cta = {...element({featured, hasTurbo: false, openSurface: undefined, testID: undefined}, Cta), key: null};
+    const card = element({children: [progress, element({children: [cta, trailing]})]});
+    const render = state.install({DropsHighlightSummary: () => card}).DropsHighlightSummary;
     state.set(false, true);
-    assert.equal(render({}), card, 'discount setting cannot remove a Drops card');
+    assert.equal(render({featured}), card, 'discount setting cannot change the Drops summary');
     state.set(true, false);
-    const filtered = render({});
+    const filtered = render({featured}), row = filtered.props.children[1].props.children;
     assert.equal(filtered.props.children[0], progress);
-    assert.equal(filtered.props.children[1].props.children[0], requirement);
-    assert.equal(filtered.props.children[1].props.children[1], null);
-    assert.equal(filtered.props.children[2], claimButton);
-    assert.equal(claimButton.props.onPress(), 'claimed');
+    assert.equal(row[1], trailing);
     assert.equal(filtered.key, card.key);
-    assert.equal(filtered.ref, card.ref);
-    assert.equal(card.props.children[1].props.children[1], button, 'original cached element stays immutable');
+    assert.equal(row[0].type(row[0].props), null, 'Turbo button is removed');
+    assert.equal(received.featured, featured);
+    for (kind of ['claim', 'connect', 'login', 'subscribe'])
+        assert.equal(row[0].type(row[0].props).props.onPress(), kind, kind + ' stays usable');
+    kind = null;
+    assert.equal(row[0].type(row[0].props), null);
+    assert.equal(render({featured}).props.children[1].props.children[0].type, row[0].type, 'wrapper identity is stable');
+    kind = 'turbo';
     state.set(false, false);
-    assert.equal(render({}), card, 'disabling restores the same original card');
-    assert.equal(renders, 3);
-    assert.equal(state.hooks(), 3, 'policy hook runs in both directions');
+    assert.equal(row[0].type(row[0].props).props.testID, 'highlight-drops-turbo', 'a mounted button reacts to the toggle');
+    assert.equal(render({featured}), card, 'disabling restores the same original card');
+    assert.equal(card.props.children[1].props.children[0], cta, 'original cached element stays immutable');
 }
 {
     const state = setup([['drops-turbo.js', 'DropProgressCard']]);

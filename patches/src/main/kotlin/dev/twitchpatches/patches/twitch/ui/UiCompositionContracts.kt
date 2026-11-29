@@ -90,9 +90,7 @@ internal fun BytecodePatchContext.resolveUiComposition(): UiCompositionContract 
     val start = classic.references().filterIsInstance<MethodReference>().filter {
         it.definingClass == concrete && it.parameterTypes == listOf("I") && it.returnType == "V"
     }.distinctBy { it.toString() }.uniqueHook("UI replaceable composition group")
-    val startIndex = classic.code().indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == start.toString() }
-    val end = classic.code().drop(startIndex + 1).mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-        .first { it.definingClass == concrete && it.parameterTypes.isEmpty() && it.returnType == "V" }
+    val end = composeGroupEnd(concrete, classic, start)
     val fragment = classDefBy("Ltv/twitch/android/feature/theatre/vertical/VerticalTheatreFragment;")
     val controlTypes = fragment.methods.filter { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }.map { it.returnType }.toSet()
     val controls = controlTypes.flatMap { classDefBy(it).methods }.filter {

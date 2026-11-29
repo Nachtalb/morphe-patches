@@ -23,6 +23,7 @@ internal val settingsPatch = bytecodePatch {
     dependsOn(reactNativeBridgePatch, nativeSettingsResourcesPatch)
     execute {
         val hooks = resolveSettingsHooks()
+        resolvedSettingsHooks = hooks
         val application = classDefBy("Ltv/twitch/android/app/consumer/TwitchApplication;").methods.filter {
             it.name == "onCreate" && it.isInstance(emptyList(), "V") &&
                 it.code().any { instruction -> instruction.opcode == Opcode.RETURN_VOID }
@@ -43,17 +44,31 @@ internal val settingsPatch = bytecodePatch {
         val bridge = ImmutableMethod(ACTION, bridgeName,
             listOf(ImmutableMethodParameter(hooks.composer, null, null)), "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
-            MutableMethodImplementation(9)).toMutable()
+            MutableMethodImplementation(10)).toMutable()
+        // The entry carries Twitch's own brand pill so it stands out from the native rows.
+        val pill = resolveSettingsPill(hooks.row.parameterTypes[4].toString())
         bridge.addInstructionsWithLabels(0, """
             const-string v0, "Patch settings"
             const/4 v1, 0x0
             sget-object v2, $ACTION->INSTANCE:$ACTION
             invoke-static {}, $SETTINGS->settingsIcon()I
             move-result v3
+            invoke-static {}, $SETTINGS->highlightEntry()Z
+            move-result v8
+            if-nez v8, :pill
             const/4 v4, 0x0
+            const/16 v7, 0x12
+            goto :render
+            :pill
+            new-instance v4, ${pill.type}
+            const-string v6, "PATCHED"
+            sget-object v7, ${pill.size}
+            sget-object v8, ${pill.kind}
+            invoke-direct {v4, v6, v7, v8}, ${pill.type}-><init>(Ljava/lang/String;${pill.size.type}${pill.kind.type})V
+            const/4 v7, 0x2
+            :render
             move-object v5, p0
             const/4 v6, 0x0
-            const/16 v7, 0x12
             invoke-static/range {v0 .. v7}, ${hooks.row.reference}
             return-void
         """)

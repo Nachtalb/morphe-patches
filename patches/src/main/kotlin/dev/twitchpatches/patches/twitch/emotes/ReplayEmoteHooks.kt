@@ -29,6 +29,7 @@ private object ReplayCommentModelFingerprint : Fingerprint(
 
 private object ReplayCommentBinderFingerprint : Fingerprint(
     returnType = "V",
+    parameters = listOf("L"),
     filters = listOf(
         methodCall("Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V"),
         methodCall($$"Landroid/view/View;->setOnTouchListener(Landroid/view/View$OnTouchListener;)V"),

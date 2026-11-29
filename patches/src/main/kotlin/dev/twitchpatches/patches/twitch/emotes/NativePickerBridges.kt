@@ -129,7 +129,7 @@ internal fun BytecodePatchContext.nativePickerBridges(hooks: NativePickerHooks, 
         :empty
         return v0
     """)
-    replace("emote", 6, """
+    replace("emote", 9, """
         sget-object v2, $asset->STATIC:$asset
         if-eqz p2, :asset_ready
         sget-object v2, $asset->ANIMATED:$asset
@@ -140,8 +140,11 @@ internal fun BytecodePatchContext.nativePickerBridges(hooks: NativePickerHooks, 
         new-instance v1, ${hooks.input.definingClass}
         const/4 v3, 0x0
         invoke-direct {v1, p1, p0, v3}, ${hooks.input.reference}
+        const/4 v7, 0x0
+        invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
+        move-result-object v8
         new-instance v4, ${hooks.unlocked.definingClass}
-        invoke-direct {v4, v0, v1}, ${hooks.unlocked.reference}
+        invoke-direct {v4, v0, v1, v7, v8}, ${hooks.unlocked.reference}
         sget-object v3, $badge->NONE:$badge
         new-instance v5, ${hooks.model.definingClass}
         invoke-direct {v5, p0, v4, v2, v3}, ${hooks.model.reference}
@@ -174,7 +177,7 @@ internal fun BytecodePatchContext.nativePickerBridges(hooks: NativePickerHooks, 
         new-instance v2, ${hooks.smooth.definingClass}
         const/4 v3, 0x0
         invoke-direct {v2, v3, v1, v3}, ${hooks.smooth}
-        iput p2, v2, ${hooks.target}
+        ${hooks.target.smali}
         invoke-virtual {v0, v2}, ${hooks.scroll}
         :done
         return-void

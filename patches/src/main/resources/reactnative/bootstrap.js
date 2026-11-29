@@ -21,6 +21,11 @@
             var entries = targets[id] || (targets[id] = []);
             entries.unshift({name: name, adapter: adapter, memo: true, componentType: true, decorator: true});
         },
+        // Runs once with a module's exports after its factory completes.
+        module: function (id, adapter) {
+            var entries = targets[id] || (targets[id] = []);
+            entries.push({name: 'module', adapter: adapter, module: true, decorator: true});
+        },
         enabled: function (index) { return policies[index] === true; },
         subscribe: function (listener) {
             listeners.add(listener);
@@ -62,6 +67,11 @@
                     var React = require(__TWITCH_REACT_MODULE__);
                     entries.filter(function (target) { return !target.outermost; })
                         .concat(entries.filter(function (target) { return target.outermost; })).forEach(function (target) {
+                        if (target.module) {
+                            try { target.adapter(exports, React, runtime, require); runtime.log('installed module ' + id); }
+                            catch (error) { runtime.log('module adapter failed ' + id); }
+                            return;
+                        }
                         var original = exports && exports[target.name];
                         if (target.memo ? !original || original.$$typeof !== Symbol.for('react.memo') ||
                             typeof original.type !== 'function' : typeof original !== 'function') {

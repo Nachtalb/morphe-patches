@@ -40,11 +40,17 @@ private object ChatToolbarStateFingerprint : Fingerprint(
     strings = listOf(string(", isChatInputEnabled=")),
 )
 
+// AndroidParagraphIntrinsics(text, style, spanStyles, placeholders, resolver, density, ...): R8 reorders the
+// parameters between releases, so match the shape rather than positions.
 private object ParagraphIntrinsicsFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf("L", "L", "L", "Ljava/lang/String;", "Ljava/util/List;", "Ljava/util/List;", "Z"),
     filters = listOf(methodCall(definingClass = "Landroid/text/SpannableString;", name = "<init>")),
-    custom = { method, _ -> method.name == "<init>" },
+    custom = { method, _ ->
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        method.name == "<init>" && parameters.size == 7 && parameters.last() == "Z" &&
+            parameters.count { it == "Ljava/lang/String;" } == 1 && parameters.count { it == "Ljava/util/List;" } == 2 &&
+            parameters.dropLast(1).all { it.startsWith("L") }
+    },
 )
 
 private class TextFieldLayoutFingerprint(record: String, transformedState: String) : Fingerprint(

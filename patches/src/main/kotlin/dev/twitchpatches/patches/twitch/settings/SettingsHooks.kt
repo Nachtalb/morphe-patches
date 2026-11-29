@@ -41,6 +41,31 @@ internal data class SettingsHooks(
     val unit: FieldReference,
 )
 
+internal var resolvedSettingsHooks: SettingsHooks? = null
+
+internal data class SettingsPill(val type: String, val size: FieldReference, val kind: FieldReference)
+
+private object SettingsPillFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    strings = listOf(string("Pill(text="), string(", size="), string(", type=")),
+)
+
+// The trailing pill model accepted by the native settings row.
+internal fun BytecodePatchContext.resolveSettingsPill(slot: String): SettingsPill {
+    val model = SettingsPillFingerprint.matchAll().map { it.originalClassDef }
+        .filter { it.superclass == slot }.distinctBy { it.type }.uniqueHook("settings pill model")
+    val constructor = model.methods.filter { it.name == "<init>" && it.parameterTypes.size == 3 &&
+        it.parameterTypes[0].toString() == "Ljava/lang/String;" }.uniqueHook("settings pill constructor")
+    fun constant(type: String, name: String) = classDefBy(type).fields.filter {
+        it.name == name && it.type == type && AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+    }.uniqueHook("settings pill $name constant")
+    if (!AccessFlags.PUBLIC.isSet(model.accessFlags) || !AccessFlags.PUBLIC.isSet(constructor.accessFlags))
+        throw PatchException("Patch settings: pill model is inaccessible.")
+    return SettingsPill(model.type, constant(constructor.parameterTypes[1].toString(), "SMALL"),
+        constant(constructor.parameterTypes[2].toString(), "BRAND"))
+}
+
 internal fun BytecodePatchContext.resolveSettingsHooks(): SettingsHooks {
     val roots = SettingsScreenFingerprint.originalMethod.references().filterIsInstance<MethodReference>().filter {
         it.returnType == "V" && it.parameterTypes.size > 30 &&

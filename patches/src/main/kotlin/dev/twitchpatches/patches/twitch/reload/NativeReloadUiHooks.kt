@@ -53,13 +53,7 @@ internal fun BytecodePatchContext.resolveNativeReloadUi(): NativeReloadUiHooks {
     val start = callers.first().references().filterIsInstance<MethodReference>().filter {
         it.definingClass == concrete && it.parameterTypes == listOf("I") && it.returnType == "V"
     }.distinctBy { it.toString() }.uniqueHook("native replaceable composition group")
-    val startIndex = callers.first().code().indexOfFirst {
-        (it as? ReferenceInstruction)?.reference?.toString() == start.toString()
-    }
-    val end = callers.first().code().drop(startIndex + 1).mapNotNull {
-        (it as? ReferenceInstruction)?.reference as? MethodReference
-    }.firstOrNull { it.definingClass == concrete && it.parameterTypes.isEmpty() && it.returnType == "V" }
-        ?: throw PatchException("Reload stream: native composition group end missing.")
+    val end = composeGroupEnd(concrete, callers.first(), start)
     val fragmentGetters = classDefBy(NATIVE_FRAGMENT).methods.filter { it.parameterTypes.isEmpty() }.map { it.returnType }.toSet()
     val controls = fragmentGetters.mapNotNull { classDefByOrNull(it) }.flatMap { it.methods }.filter {
         it.hasStrings("mute_button", "go_to_classic_view", "player_settings_button")

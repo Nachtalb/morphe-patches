@@ -4,13 +4,15 @@ import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import dev.twitchpatches.patches.twitch.settings.settingsPatch
 import dev.twitchpatches.patches.twitch.shared.*
+import dev.twitchpatches.patches.twitch.theme.injectAmoledPalette
 
 internal const val UI_SETTINGS = "Ldev/twitchpatches/extension/ui/UiSettings;"
 
 @Suppress("unused")
 val uiSettingsPatch = bytecodePatch(
     name = "UI settings",
-    description = "Customizes player controls, channel actions, extensions, Hype Trains, leaderboards and fullscreen system bars.",
+    description = "Customizes Home, creator tools, the player layout, chat, the Settings menu, an AMOLED theme, player controls, " +
+        "channel actions, extensions, Hype Trains, leaderboards and fullscreen system bars.",
     default = true,
 ) {
     compatibleWith(TwitchTarget.compatibility)
@@ -28,6 +30,10 @@ val uiSettingsPatch = bytecodePatch(
         injectUiHypeTrainEvents()
         injectUiFullscreenInsets()
         injectUiFullscreenState()
+        disableNativeVerticalView()
+        injectSettingsMenuFilter()
+        injectHomeDefaultTab()
+        injectAmoledPalette()
         val app = mutableClassDefBy("Ltv/twitch/android/app/consumer/TwitchApplication;").methods.filter {
             it.name == "onCreate" && it.isInstance(emptyList(), "V")
         }.uniqueHook("UI settings initialization")

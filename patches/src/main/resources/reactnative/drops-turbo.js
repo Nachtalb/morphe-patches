@@ -7,8 +7,7 @@
             var result = render.apply(this, arguments);
             var blocked = runtime.policyHook(React, 1);
             if (!blocked) return result;
-            var id = '__TWITCH_TARGET_EXPORT__' === 'DropProgressCard'
-                ? String(props.testID) + '-turbo' : 'highlight-drops-turbo';
+            var id = String(props.testID) + '-turbo';
             return runtime.promotionElements(React, result, function (child) { return child.testID === id; });
         }
         return memo ? React.memo(filtered, original.compare) : filtered;

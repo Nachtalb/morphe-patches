@@ -41,6 +41,15 @@ public final class PatchSettings implements Application.ActivityLifecycleCallbac
         return instance == null ? null : instance.options.group(key);
     }
 
+    public static final String HIGHLIGHT_KEY = "highlight_patch_entry";
+
+    /** Whether the native settings entry carries its pill. On unless the UI settings option turns it off. */
+    public static boolean highlightEntry() {
+        PatchSettings settings = instance;
+        return settings == null ||
+                settings.application.getSharedPreferences("twitch_patches_ui", 0).getBoolean(HIGHLIGHT_KEY, true);
+    }
+
     public static int settingsIcon() {
         PatchSettings settings = instance;
         if (settings == null) return android.R.drawable.ic_menu_preferences;

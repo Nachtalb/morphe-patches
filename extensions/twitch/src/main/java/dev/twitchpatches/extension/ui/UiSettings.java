@@ -25,12 +25,15 @@ public final class UiSettings implements SettingGroup {
         }
         migrateActionRows(preferences);
         features = new UiFeatureRegistry(new UiFeatureRegistry.Preferences() {
-            @Override public boolean read(String key) { return preferences.getBoolean(key, false); }
+            @Override public boolean read(String key) {
+                return preferences.getBoolean(key, PatchSettings.HIGHLIGHT_KEY.equals(key));
+            }
             @Override public void write(String key, boolean enabled) {
                 preferences.edit().putBoolean(key, enabled).apply();
             }
         });
-        categories = UiOptions.create(features, hasLeaderboardButton());
+        categories = UiOptions.create(features, hasLeaderboardButton(),
+                highlight -> SettingsMenuOptions.create(application, highlight));
         features.observe(() -> { ReactNativeRuntime.refresh(); UiComposeBridge.update(); });
     }
 
@@ -55,6 +58,7 @@ public final class UiSettings implements SettingGroup {
         instance = new UiSettings(application);
         UiComposeBridge.update();
         UiFullscreenPolicy.initialize(application);
+        dev.twitchpatches.extension.theme.AmoledTheme.initialize(application);
         ReactNativeRuntime.select(7);
         PatchSettings.register(instance);
     }
@@ -65,6 +69,21 @@ public final class UiSettings implements SettingGroup {
     }
 
     public static boolean hasLeaderboardButton() { return false; }
+
+    private static volatile boolean feedBuilt;
+
+    /**
+     * The tab named in the Home feed's initial props. Only the first feed of a plain launch moves from Live
+     * to Following; links and later navigation keep the tab they asked for.
+     */
+    public static String feedTab(boolean fromDeepLink, String runId, String trial, String tab) {
+        if (feedBuilt) return tab;
+        feedBuilt = true;
+        if (fromDeepLink || !enabled("home_default_following")) return tab;
+        return tab == null || "live".equals(tab) ? "following" : tab;
+    }
+
+    public static boolean verticalView(boolean available) { return available && !enabled("disable_vertical_view"); }
 
     public static int filterWindowInsetTypes(android.view.View view, int types) {
         return UiFullscreenPolicy.filterInsets(view, types);

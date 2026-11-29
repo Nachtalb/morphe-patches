@@ -45,10 +45,11 @@ internal fun BytecodePatchContext.injectUiHypeTrainEvents() {
     val removed = handler.references().filterIsInstance<FieldReference>().filter {
         it.type == it.definingClass && classDefBy(it.type).superclass == base
     }.distinctBy { it.toString() }.uniqueHook("native Hype Train removal event")
+    // Twitch 32.1 merges the handler into a shared switch class whose other branches test unrelated types.
     val variants = handler.code().filter { it.opcode == Opcode.INSTANCE_OF }.map {
         ((it as ReferenceInstruction).reference as TypeReference).type
-    }.toSet()
-    require(variants.size == 7 && variants.all { classDefBy(it).superclass == base }) {
+    }.toSet().filter { classDefByOrNull(it)?.superclass == base }.toSet()
+    require(variants.size == 7) {
         "UI settings: Hype Train presentation variants changed."
     }
     val kinds = variants.associateWith { when (it) { approaching -> 1; active -> 2; collapse, expand -> 4; else -> 3 } }
@@ -69,9 +70,14 @@ internal fun BytecodePatchContext.injectUiHypeTrainEvents() {
     """ }.joinToString("\n")
     owner.methods.add(nativeReloadMethod(owner.type, handlerName, listOf("Ljava/lang/Object;"), "V", 3, """
         $classify
+        instance-of v0, p1, $base
+        if-eqz v0, :passthrough
         const/4 v0, 0x0
         :dispatch
         invoke-static {p0, p1, v0}, $HYPE->accept(Ljava/lang/Object;Ljava/lang/Object;I)V
+        return-void
+        :passthrough
+        invoke-virtual {p0, p1}, ${original.reference}
         return-void
     """))
     val bridge = mutableClassDefBy(HYPE)

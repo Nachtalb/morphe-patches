@@ -44,6 +44,7 @@ public final class UiViewPolicy {
             applying = true;
             try { view.setVisibility(UiSettings.enabled(key) ? View.GONE : requested); }
             finally { applying = false; }
+            if (UiNavigationBar.KEY.equals(key)) UiNavigationBar.apply(view, UiSettings.enabled(key));
         }
 
         @Override public void onViewAttachedToWindow(View view) {

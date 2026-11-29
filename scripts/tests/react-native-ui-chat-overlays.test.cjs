@@ -8,7 +8,8 @@ function fixture() {
     const adapters = {}, preferences = {};
     const runtime = {ui: {useEnabled(React, key) { return preferences[key] === true; }},
         decorate(id, name, adapter) { adapters[name] = adapter; }};
-    const React = {createElement(type, props) { return {type, props}; }, useMemo(factory) { return factory(); }};
+    const React = {createElement(type, props) { return {type, props}; }, useMemo(factory) { return factory(); },
+        useRef(value) { return {current: value}; }};
     const source = fs.readFileSync(path.resolve(__dirname, '../../patches/src/main/resources/reactnative/ui-chat-overlays.js'), 'utf8')
         .replace(/__TWITCH_UI_[A-Z_]+_MODULE__/g, '10');
     vm.runInNewContext(source, {globalThis: {__twitchPatchRuntime: runtime}});
@@ -104,4 +105,45 @@ test('carousel dispatch maps visible indices without changing ID-based actions o
     }
     assert.equal(state.highlights, entries);
     assert.equal(state.currentIndex, 2);
+});
+
+// Twitch effects (PromotionHighlightService) depend on dispatch and push highlights from inside the effect.
+test('dispatch identity survives state changes while still mapping against the latest state', () => {
+    const f = fixture(), slots = [];
+    let at = 0;
+    const same = (a, b) => a && b && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
+    const React = {
+        useRef(value) { const i = at++; return slots[i] || (slots[i] = {current: value}); },
+        useMemo(factory, deps) {
+            const i = at++;
+            if (!slots[i] || !same(slots[i].deps, deps)) slots[i] = {deps, value: factory()};
+            return slots[i].value;
+        }};
+    const entry = id => ({id, event: {type: id === 'train' ? 'hype' : 'other'}});
+    let state = {highlights: [entry('train'), entry('drops')], currentIndex: 0}, subscribed;
+    const requireModule = () => ({hypeTrainHighlightRegistration: {type: 'hype'}});
+    f.adapters.useMaybeHighlightSelector(select => { subscribed = select; return select(state); }, React, null, requireModule);
+    for (const name of ['useHighlightDispatch', 'useMaybeHighlightDispatch']) {
+        slots.length = 0;
+        const calls = [], dispatch = action => calls.push(action);
+        const useDispatch = f.adapters[name](() => dispatch, React, null, requireModule);
+        const render = () => { at = 0; return useDispatch(); };
+        f.preferences.hide_hype_trains = true;
+        const first = render(), snapshot = subscribed(state);
+        for (let i = 0; i < 60; i++) {
+            state = {...state, highlights: [entry('promotion' + i), ...state.highlights]};
+            assert.equal(subscribed(state), snapshot, 'state changes must not re-render dispatch users');
+            assert.equal(render(), first, 'dispatch must stay stable');
+        }
+        state = {highlights: [entry('train'), entry('a'), entry('b')], currentIndex: 0};
+        subscribed(state);
+        first({type: 'set-current-index', index: 1});
+        assert.equal(calls.at(-1).index, 2, 'must map against the state after the render');
+        f.preferences.hide_hype_trains = false;
+        assert.equal(render(), dispatch);
+        f.preferences.hide_hype_trains = true;
+        render()({type: 'set-current-index', index: 0});
+        assert.equal(calls.at(-1).index, 1);
+        state = {highlights: [entry('train'), entry('drops')], currentIndex: 0};
+    }
 });

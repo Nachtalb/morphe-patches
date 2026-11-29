@@ -2,6 +2,10 @@ package dev.twitchpatches.patches.twitch.shared.hermes
 
 internal data class MetroExport(val module: Int, val name: String)
 
+private fun writesRegister(instruction: HermesInstruction, register: Int): Boolean =
+    instruction.args.firstOrNull() == register && !instruction.name.startsWith("Put") &&
+        !instruction.name.startsWith("Store") && !instruction.name.startsWith("Define")
+
 internal class MetroExports(private val bundle: HermesBundle) {
     private val metroIndex = bundle.metroIndex
 
@@ -107,12 +111,17 @@ internal class MetroExports(private val bundle: HermesBundle) {
         val function = candidates.singleOrNull() ?: error("Modern Twitch: expected one $name function matching its contract.")
         val parents = metroIndex.factoriesCreating(function.id).filter { fn ->
             val instructions = bundle.instructions(fn)
-            instructions.zipWithNext().any { (create, put) ->
-                create.name == "CreateClosure" && create.args[2] == function.id &&
-                    put.name == "PutByIdLoose" && put.args[1] == create.args[0] &&
-                    bundle.strings[put.args[3]] == name && instructions.any {
-                        it.name == "LoadParam" && it.args == listOf(put.args[0], 6)
-                    }
+            // 32.x may create the closure early and export it later from the same, untouched register.
+            instructions.indices.any { at ->
+                val create = instructions[at]
+                if (create.name != "CreateClosure" || create.args[2] != function.id) return@any false
+                val register = create.args[0]
+                for (put in instructions.drop(at + 1)) {
+                    if (put.name == "PutByIdLoose" && put.args[1] == register && bundle.strings[put.args[3]] == name)
+                        return@any instructions.any { it.name == "LoadParam" && it.args == listOf(put.args[0], 6) }
+                    if (put.name.startsWith("J") || put.name == "Ret" || writesRegister(put, register)) return@any false
+                }
+                false
             }
         }
         val factory = parents.singleOrNull() ?: error("Modern Twitch: expected one $name export factory.")

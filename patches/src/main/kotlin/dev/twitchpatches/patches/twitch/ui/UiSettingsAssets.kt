@@ -30,6 +30,9 @@ internal val uiSettingsAssetsPatch = resourcePatch {
             .replace("__TWITCH_UI_CHAT_SETTINGS_MODULE__", chat.module.toString())
             .replace("__TWITCH_UI_NATIVE_MODULE__", native.toString()))
         appendUiControls(bundle)
+        get(RN_ASSET).appendText("\n" + renderUiCustom(bundle))
+        get(RN_ASSET).appendText("\n" + renderUiGestures(bundle))
+        get(RN_ASSET).appendText("\n" + dev.twitchpatches.patches.twitch.theme.renderAmoledPalette(bundle))
         prepareUiViewResources()
         validateUiPlayerLayout(get("res/layout/stream_settings_fragment.xml").readText())
     }

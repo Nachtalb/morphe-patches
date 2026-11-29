@@ -24,12 +24,14 @@ private object VerticalBackgroundEligibilityFingerprint : Fingerprint(
     strings = listOf("audioDeviceManager"),
 )
 
+// Twitch 32.2 moved the check out of the dependency provider into a static helper with that provider as its only caller.
 private object NativeDjFlagFingerprint : Fingerprint(
-    returnType = "Ljava/lang/Object;",
+    isStatic = true,
+    returnType = "Z",
+    parameters = listOf("Ltv/twitch/android/models/Playable;"),
     filters = listOf(
         methodCall(definingClass = "Ltv/twitch/android/models/streams/StreamModel;", name = "getChannel"),
         methodCall(definingClass = "Ltv/twitch/android/models/channel/ChannelModel;", name = "isParticipatingDJ"),
-        methodCall(definingClass = "Ljava/lang/Boolean;", name = "valueOf"),
     ),
 )
 

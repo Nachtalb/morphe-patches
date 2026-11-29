@@ -2,7 +2,12 @@ package dev.twitchpatches.patches.twitch.ads
 
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import dev.twitchpatches.patches.twitch.reload.nativeReloadMethod
@@ -26,6 +31,7 @@ internal fun channelSkinCapture(method: Method) = nativeReloadMethod(method.defi
 
 internal fun BytecodePatchContext.blockChannelSkins() {
     val contract = channelSkinContract()
+    contract.headerState?.let { field -> hideHeaderState(contract.header, field, contract.hidden) }
     fun wrap(method: Method): String {
         require(method.parameterTypes.all { it.toString().startsWith("L") }) {
             "Channel sponsorship: renderer parameters changed."
@@ -61,6 +67,13 @@ internal fun BytecodePatchContext.blockChannelSkins() {
         aget-object v${index + 1}, v6, v7
         check-cast v${index + 1}, $type
     """ }.joinToString("\n")
+    val substitution = if (contract.headerState != null) "" else """
+        invoke-static {}, $AD_SETTINGS->displayAdsBlocked()Z
+        move-result v7
+        if-eqz v7, :showHeader
+        sget-object v4, ${contract.hidden}
+        :showHeader
+    """
     val bridge = mutableClassDefBy(SKINS)
     bridge.methods.remove(bridge.methods.single { it.name == "render" })
     bridge.methods.add(nativeReloadMethod(SKINS, "render", listOf("Ljava/lang/Object;"), "V", 9, """
@@ -86,13 +99,30 @@ internal fun BytecodePatchContext.blockChannelSkins() {
         iget-object v6, v0, ${contract.header.definingClass}->$SAVED
         if-eqz v6, :done
         ${arguments(contract.header)}
-        invoke-static {}, $AD_SETTINGS->displayAdsBlocked()Z
-        move-result v7
-        if-eqz v7, :showHeader
-        sget-object v4, ${contract.hidden}
-        :showHeader
-        invoke-virtual/range {v0 .. v4}, $header
+        $substitution
+        invoke-virtual/range {v0 .. v${contract.header.parameterTypes.size}}, $header
         :done
         return-void
     """, static = true))
+}
+
+// 32.x renders the header from one view state; its sponsorship read is swapped for the hidden state instead.
+private fun BytecodePatchContext.hideHeaderState(header: Method, field: FieldReference, hidden: FieldReference) {
+    val filter = createAdMethod(SKINS, "headerState", listOf(field.type), field.type, 1, """
+        invoke-static {}, $AD_SETTINGS->displayAdsBlocked()Z
+        move-result v0
+        if-eqz v0, :show
+        sget-object p0, $hidden
+        :show
+        return-object p0
+    """)
+    val method = mutable(header)
+    val read = method.code().withIndex().filter { (_, instruction) -> instruction.opcode == Opcode.IGET_OBJECT &&
+        (instruction as ReferenceInstruction).reference.toString() == field.toString() }
+        .uniqueHook("channel sponsorship header state read")
+    val register = (read.value as TwoRegisterInstruction).registerA
+    method.addInstructions(read.index + 1, """
+        invoke-static/range {v$register .. v$register}, ${filter.reference}
+        move-result-object v$register
+    """)
 }

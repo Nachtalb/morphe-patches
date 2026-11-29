@@ -23,10 +23,11 @@ internal val reactNativeTurboPatch = resourcePatch {
         appendReactAdapter("TheatreSDAUpsell", setOf("useTurboUpsell", "onOpenTurboTray", "hasTurbo", "SDAUpsellOverlay"), 1)
         val bundle = twitchBundle()
         val exports = MetroExports(bundle)
-        val highlight = exports.resolveDeferred("DropsHighlightRenderer", setOf("useDropsHighlightContext", "claimReward", "useTurboInfo"))
-        MetroRegistrations(bundle).requireRenderer("DropsHighlightRenderer", "dropsHighlightRegistration")
-        exports.requireNestedContract("DropsHighlightRenderer", setOf("highlight-drops-turbo", "highlight-drops-claim", "openTurboOrWeb"))
-        appendPromotionAdapter(highlight, "drops-turbo.js", registration = "dropsHighlightRegistration")
+        // Twitch 32.2 moved the button into DropsHighlightCta, a private child of the summary shared with the Drops sheet.
+        exports.requireFunctionContract("DropsHighlightCta", 2,
+            setOf("featured", "openSurface", "testID", "requirementType", "TURBO", "-turbo", "highlight-drops", "claimReward"))
+        val summary = exports.resolveDeferred("DropsHighlightSummary", setOf("featured", "showCta", "openSurface", "useDropsHighlightContext"))
+        appendPromotionAdapter(summary, "drops-summary-turbo.js")
         val card = exports.resolveMemo("DropProgressCard", "DropProgressCardImpl", setOf("tier", "onClaim", "onOpenTurbo", "hasTurbo", "-turbo"))
         appendPromotionAdapter(card, "drops-turbo.js", true)
     }

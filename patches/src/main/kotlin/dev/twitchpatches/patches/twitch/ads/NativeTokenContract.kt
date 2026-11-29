@@ -22,13 +22,21 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import dev.twitchpatches.patches.twitch.shared.*
 
-private object StreamAccessTokenServiceFingerprint : Fingerprint(
+// The Rx playback-token request keeps its inline mapper in 31.x and 32.x; the coroutine twin moved it into a
+// specialized class in 32.x, so the contract is read from the Callable and its Single sibling is resolved below.
+private object StreamAccessTokenRequestFingerprint : Fingerprint(
+    name = "call",
     isStatic = false,
+    parameters = emptyList(),
     returnType = "Ljava/lang/Object;",
-    strings = listOf(
-        "parseStreamAccessTokenResponse",
-        "call to 'resume' before 'invoke' with coroutine",
-    ),
+    strings = listOf("parseStreamAccessTokenResponse"),
+)
+
+private object KotlinResultToStringFingerprint : Fingerprint(
+    isStatic = true,
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/String;",
+    strings = listOf("Success("),
 )
 
 private object SingleSubscriptionFingerprint : Fingerprint(
@@ -51,11 +59,9 @@ internal data class NativeTokenContract(
 )
 
 internal fun BytecodePatchContext.resolveNativeTokens(): NativeTokenContract {
-    val source = StreamAccessTokenServiceFingerprint.originalMethod
-    if (source.parameterTypes.size != 3 || source.parameterTypes.first().toString() != "Ljava/lang/String;") {
-        throw PatchException("Native token service parameter contract changed")
-    }
-    val service = classDefBy(source.definingClass)
+    val source = StreamAccessTokenRequestFingerprint.originalMethod
+    if (!classDefBy(source.definingClass).interfaces.contains("Ljava/util/concurrent/Callable;"))
+        throw PatchException("Native token request is no longer a Callable")
     val code = source.code()
     val calls = code.withIndex().mapNotNull { (index, instruction) ->
         ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { Triple(index, instruction, it) }
@@ -86,21 +92,29 @@ internal fun BytecodePatchContext.resolveNativeTokens(): NativeTokenContract {
     val parser = source.fieldBefore(mapperCall.first, registers[2])
     val mapperArguments = listOf(1, 6, 7).map { source.literalBefore(mapperCall.first, registers[it]) }
     val graphqlCall = calls.filter { (_, instruction, ref) ->
-        instruction.opcode == Opcode.INVOKE_STATIC && ref.parameterTypes.size == 4 &&
-            ref.parameterTypes[2].toString() == "Lkotlin/jvm/functions/Function1;" && ref.parameterTypes[3].toString() == "I"
-    }.uniqueHook("native authorized GraphQL Single")
+        instruction.opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) &&
+            ref.parameterTypes.size >= 4 && ref.parameterTypes[2].toString() == "Lkotlin/jvm/functions/Function1;" &&
+            ref.parameterTypes.last().toString() == "I"
+    }.uniqueHook("native authorized GraphQL request")
     val graphRegisters = invokeRegisters(graphqlCall.second)
     val graphqlField = source.fieldBefore(graphqlCall.first, graphRegisters[0])
-    if (graphqlField.type != graphqlCall.third.parameterTypes[0].toString() ||
-        graphqlField.definingClass != service.type || parser.definingClass != service.type)
+    val service = classDefBy(graphqlField.definingClass)
+    if (graphqlField.type != graphqlCall.third.parameterTypes[0].toString() || parser.definingClass != service.type)
         throw PatchException("Native token service fields do not match GraphQL/mapper ownership")
+    // The Callable requests an Observable-backed Single; the native bridge subscribes to the Result-wrapped twin
+    // (same request builder and default mask, then RxHelper's Result mapping) that the token service awaits.
+    val requestTypes = graphqlCall.third.parameterTypes.take(3).map { it.toString() }
+    val graphql = classDefBy(graphqlField.type).methods.filter {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map { p -> p.toString() } == requestTypes + "I" &&
+            it.returnType.startsWith("Lio/reactivex/internal/operators/single/")
+    }.uniqueHook("native authorized GraphQL Single")
     val constructor = service.methods.filter { it.name == "<init>" &&
         it.parameterTypes.map { p -> p.toString() } == listOf(graphqlField.type, parser.type) &&
         AccessFlags.PUBLIC.isSet(it.accessFlags)
     }.uniqueHook("native token source lifetime")
-    val queryFlags = source.literalBefore(graphqlCall.first, graphRegisters[3])
+    val queryFlags = source.literalBefore(graphqlCall.first, graphRegisters.last())
     val subscribe = SingleSubscriptionFingerprint.originalMethod
-    var parent: String? = graphqlCall.third.returnType
+    var parent: String? = graphql.returnType
     val visited = mutableSetOf<String>()
     while (parent != null && parent != subscribe.definingClass && visited.add(parent)) parent = classDefBy(parent).superclass
     if (parent != subscribe.definingClass) throw PatchException("Token GraphQL result is not the resolved Single type")
@@ -110,11 +124,10 @@ internal fun BytecodePatchContext.resolveNativeTokens(): NativeTokenContract {
     val dispose = classDefBy(callbacks.subscribed.parameterTypes.single().toString()).methods.filter {
         it.name == "dispose" && it.parameterTypes.isEmpty() && it.returnType == "V"
     }.uniqueHook("native token disposal")
-    val result = code.filter { it.opcode == Opcode.IGET_OBJECT }.mapNotNull {
-        (it as? ReferenceInstruction)?.reference as? FieldReference
-    }.lastOrNull { it.type == "Ljava/lang/Object;" &&
-        "Ljava/io/Serializable;" in classDefBy(it.definingClass).interfaces }
-        ?: throw PatchException("Native token result wrapper not found")
+    val resultClass = classDefBy(KotlinResultToStringFingerprint.originalMethod.definingClass)
+    if ("Ljava/io/Serializable;" !in resultClass.interfaces) throw PatchException("Native token result wrapper changed")
+    val result = resultClass.fields.filter { it.type == "Ljava/lang/Object;" && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        .uniqueHook("native token result value")
     val playerField = classDefBy(params.definingClass).fields.filter { it.type == "Ljava/lang/String;" &&
         !AccessFlags.STATIC.isSet(it.accessFlags) }.uniqueHook("token player-type field")
     val serializer = TokenSerializerFingerprint(playerField).originalMethod
@@ -128,7 +141,7 @@ internal fun BytecodePatchContext.resolveNativeTokens(): NativeTokenContract {
     if (serialCode.getOrNull(android.index + 1)?.opcode != Opcode.INVOKE_VIRTUAL)
         throw PatchException("Token platform serialization does not immediately consume its literal")
     return NativeTokenContract(service, constructor, params, absent, mask, query, mapperCall.third, parser,
-        mapperArguments, graphqlCall.third, graphqlField, queryFlags, subscribe, callbacks, dispose, result,
+        mapperArguments, graphql, graphqlField, queryFlags, subscribe, callbacks, dispose, result,
         serializer, android.index, (android.value as OneRegisterInstruction).registerA,
         (cast.value as OneRegisterInstruction).registerA)
 }

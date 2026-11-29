@@ -10,7 +10,11 @@ public enum SettingSection {
     PLAYER_CONTROLS("Player controls", "ic_settings"),
     CHANNEL_ACTIONS("Channel actions", "ic_subscribe"),
     CHAT_OVERLAYS("Chat overlays", "ic_emotes"),
-    DISPLAY("Display", "ic_fullscreen_enter");
+    DISPLAY("Display", "ic_fullscreen_enter"),
+    HOME("Home", "ic_settings"),
+    CREATOR_TOOLS("Creator tools", "ic_clip"),
+    PLAYER_LAYOUT("Player layout", "ic_fullscreen_enter"),
+    SETTINGS_MENU("Settings menu", "ic_settings");
 
     private final String title;
     private final String icon;

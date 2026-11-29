@@ -112,11 +112,13 @@ public class UiFeatureRegistryTest {
 
     @Test public void catalogueGroupsControlsByPurposeAndEveryOptionIsOff() {
         UiFeatureRegistry registry = registry();
-        var categories = UiOptions.create(registry, true);
-        assertEquals(java.util.List.of(SettingSection.PLAYER_CONTROLS, SettingSection.CHANNEL_ACTIONS, SettingSection.CHAT_OVERLAYS, SettingSection.DISPLAY),
+        var categories = UiOptions.create(registry, true, setting -> setting);
+        assertEquals(java.util.List.of(SettingSection.PLAYER_CONTROLS, SettingSection.CHANNEL_ACTIONS, SettingSection.CHAT_OVERLAYS, SettingSection.DISPLAY,
+                        SettingSection.HOME, SettingSection.CREATOR_TOOLS, SettingSection.PLAYER_LAYOUT, SettingSection.SETTINGS_MENU),
                 categories.stream().map(option -> option.section()).distinct().collect(java.util.stream.Collectors.toList()));
         assertTrue(categories.stream().allMatch(option -> !option.title().isEmpty() && !option.icon().isEmpty()));
-        assertTrue(categories.stream().noneMatch(option -> option.title().contains("Classic") || option.title().contains("Vertical")));
+        assertTrue(categories.stream().filter(option -> option.section() != SettingSection.PLAYER_LAYOUT)
+                .noneMatch(option -> option.title().contains("Classic") || option.title().contains("Vertical")));
         assertEquals("ic_clip", group(categories, "ui_clip").icon());
         assertEquals("ic_subscribe", group(categories, "ui_subscribe").icon());
         assertTrue(registry.snapshot().keySet().containsAll(List.of("hide_hype_trains", "hide_leaderboards")));
@@ -133,7 +135,7 @@ public class UiFeatureRegistryTest {
         saved.put("classic_support_hide_bits", true);
         saved.put("fullscreen_hide_status_bar", true);
         UiFeatureRegistry registry = registry();
-        var categories = UiOptions.create(registry, true);
+        var categories = UiOptions.create(registry, true, setting -> setting);
         assertTrue(registry.enabled("classic_support_hide_bits"));
         assertFalse(registry.enabled("vertical_support_hide_bits"));
         assertTrue(registry.enabled("fullscreen_hide_status_bar"));
@@ -150,7 +152,7 @@ public class UiFeatureRegistryTest {
 
     @Test public void featureMasterCombinesAllLocationsAndKeepsOtherControlsIndependent() {
         UiFeatureRegistry registry = registry();
-        var groups = UiOptions.create(registry, true);
+        var groups = UiOptions.create(registry, true, setting -> setting);
         ToggleSetting all = master(groups, "ui_gift");
         assertEquals("All visible.", group(groups, "ui_gift").summary());
         assertEquals("Hide everywhere", all.title());
@@ -184,7 +186,7 @@ public class UiFeatureRegistryTest {
 
     @Test public void unavailableLeaderboardIsExcludedAndLocationPreferencesRemainIndependent() {
         UiFeatureRegistry previous = registry();
-        var groups = UiOptions.create(previous, false);
+        var groups = UiOptions.create(previous, false, setting -> setting);
         assertFalse(previous.snapshot().containsKey("vertical_header_hide_leaderboard"));
         SettingGroup subscribe = group(groups, "ui_subscribe");
         assertEquals(4, subscribe.children().size());
@@ -199,7 +201,7 @@ public class UiFeatureRegistryTest {
 
     @Test public void leaderboardsMasterIncludesRankingsAndPlayerButton() {
         UiFeatureRegistry registry = registry();
-        var groups = UiOptions.create(registry, true);
+        var groups = UiOptions.create(registry, true, setting -> setting);
         ToggleSetting all = master(groups, "ui_leaderboards");
         all.setEnabled(true);
         assertTrue(registry.enabled("hide_leaderboards"));
@@ -213,7 +215,7 @@ public class UiFeatureRegistryTest {
     @Test public void playerFeatureMasterRetainsSavedStateAndOnlyChangesItsLocations() {
         saved.put("classic_controls_hide_clip", true);
         UiFeatureRegistry registry = registry();
-        var groups = UiOptions.create(registry, true);
+        var groups = UiOptions.create(registry, true, setting -> setting);
         assertEquals("1 of 2 hidden.", master(groups, "ui_clip").summary());
         master(groups, "ui_clip").setEnabled(true);
         assertTrue(registry.enabled("classic_controls_hide_clip"));

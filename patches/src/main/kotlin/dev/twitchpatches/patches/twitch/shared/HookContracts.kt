@@ -31,3 +31,15 @@ internal fun Method.isInstance(params: List<String>, returns: String): Boolean =
     parameterTypes.map { it.toString() } == params && returnType == returns &&
         AccessFlags.PUBLIC.isSet(accessFlags) && !AccessFlags.STATIC.isSet(accessFlags) &&
         !AccessFlags.ABSTRACT.isSet(accessFlags) && implementation != null
+
+internal val skippedHooks = linkedSetOf<String>()
+
+// Upstream options verified on older Twitch releases degrade individually instead of failing the patch.
+// `block` must resolve every hook before it changes anything.
+internal inline fun <T> optionalHook(label: String, block: () -> T): T? = try {
+    block()
+} catch (error: Exception) {
+    skippedHooks.add(label)
+    java.util.logging.Logger.getLogger("TwitchPatches").warning("Skipped on this Twitch version: $label (${error.message})")
+    null
+}

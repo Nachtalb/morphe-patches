@@ -6,6 +6,8 @@ import app.morphe.patcher.literal
 import app.morphe.patcher.patch.BytecodePatchContext
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -38,14 +40,41 @@ internal fun BytecodePatchContext.restoreVerticalLayoutControls(contract: UiComp
         val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
         ref?.parameterTypes == listOf("Z", callback, contract.composer, "I") && ref.returnType == "V"
     }.uniqueHook("vertical volume position").index
-    val slots = code.withIndex().filter { (index, instruction) ->
-        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-        call?.toString() == contract.start.toString() &&
-            (code.getOrNull(index + 1) as? ReferenceInstruction)?.reference?.toString() == contract.end.toString() &&
-            ((code.getOrNull(index + 2) as? ReferenceInstruction)?.reference as? MethodReference)?.let {
-                it.definingClass == contract.concrete && it.parameterTypes.isEmpty() && it.returnType == "V" && it.toString() != contract.end.toString()
-            } == true
-    }.filter { (index, _) -> index < volumeIndex && code.take(index).any {
+    val endTarget = composeGroupEndTarget(classDefBy(contract.end.definingClass).methods
+        .single { it.reference == contract.end.toString() }, contract.concrete)
+        ?: error("UI settings: native composition group end changed.")
+    val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+    fun calls(index: Int, reference: String) =
+        ((code.getOrNull(index) as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == reference
+    fun writes(index: Int, register: Int) = code.getOrNull(index)?.let {
+        it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == register
+    } == true
+    // Twitch 31.x: start(key); end(); <parent end>; the next instruction reuses the key register.
+    // Twitch 32.1: const/4 vZ, 0; start(key); end(vZ = false); goto -> instruction reusing the key register.
+    fun emptySlot(index: Int): Boolean {
+        val group = code[index] as? FiveRegisterInstruction ?: return false
+        val key = code.getOrNull(index - 1) as? OneRegisterInstruction ?: return false
+        if (!calls(index, contract.start.toString()) || group.registerCount != 2 || code[index - 1].opcode != Opcode.CONST ||
+            key.registerA != group.registerD || key.registerA == group.registerC) return false
+        val end = code.getOrNull(index + 1) as? FiveRegisterInstruction ?: return false
+        if (calls(index + 1, contract.end.toString())) {
+            return end.registerC == group.registerC && writes(index + 3, key.registerA) &&
+                ((code.getOrNull(index + 2) as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == contract.concrete && it.parameterTypes.isEmpty() && it.returnType == "V" &&
+                        it.toString() != contract.end.toString()
+                } == true
+        }
+        val zero = code.getOrNull(index - 2)
+        val jump = code.getOrNull(index + 2) as? OffsetInstruction ?: return false
+        val target = addresses.indexOf(addresses[index + 2] + jump.codeOffset)
+        return calls(index + 1, endTarget.toString()) && end.registerCount == 2 && end.registerC == group.registerC &&
+            zero?.opcode == Opcode.CONST_4 && (zero as NarrowLiteralInstruction).narrowLiteral == 0 &&
+            (zero as OneRegisterInstruction).registerA == end.registerD && end.registerD != key.registerA &&
+            code[index + 2].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32) && target in code.indices &&
+            writes(target, key.registerA)
+    }
+    val slots = code.withIndex().filter { (index, _) -> index >= 2 && emptySlot(index) }
+        .filter { (index, _) -> index < volumeIndex && code.take(index).any {
         val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
         ref?.definingClass == target.definingClass && ref.parameterTypes == listOf("I", contract.composer, callback, callback, "Z")
     } }.uniqueHook("empty vertical layout control slot")
@@ -53,12 +82,7 @@ internal fun BytecodePatchContext.restoreVerticalLayoutControls(contract: UiComp
     require(code.take(slots.index).none { it.opcode.setsRegister() && it is OneRegisterInstruction &&
         it.registerA == parameters + 10 }) { "UI settings: vertical layout callback is overwritten." }
     val group = slots.value as FiveRegisterInstruction
-    val key = code[slots.index - 1] as? OneRegisterInstruction
-        ?: error("UI settings: vertical control group key changed.")
-    require(code[slots.index - 1].opcode == Opcode.CONST && group.registerCount == 2 &&
-        key.registerA == group.registerD && key.registerA != group.registerC &&
-        (code[slots.index + 3] as? OneRegisterInstruction)?.registerA == key.registerA &&
-        code[slots.index + 3].opcode.setsRegister()) { "UI settings: vertical control scratch register is still live." }
+    val key = code[slots.index - 1] as OneRegisterInstruction
     val owner = mutableClassDefBy("Ldev/twitchpatches/extension/ui/UiComposeBridge;")
     val render = nativeReloadMethod(owner.type, "verticalLayoutControls", listOf(callback.toString(), contract.composer), "V", 9, """
         const/4 v0, 0x0

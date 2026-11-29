@@ -24,6 +24,8 @@ internal val nativeSettingsResourcesPatch = resourcePatch {
         validateSettingsLayout(get("res/layout/menu_item_core.xml").readText(), mapOf(
             "menu_item_title" to "${TYPOGRAPHY}TitleSmall", "menu_item_description" to "${TYPOGRAPHY}BodySmall",
         ))
+        val strings = get("res/values/strings.xml")
+        strings.writeText(labelPatchVersion(strings.readText(), patchBundleVersion()))
         validateSettingsSymbols(get("res/values/public.xml").readText(), setOf(
             "color" to "background_base", "color" to "background_body", "color" to "text_base",
             "dimen" to "space_16", "drawable" to "ic_arrow_left",
@@ -56,3 +58,15 @@ private fun Document.elements(): List<Element> {
     val nodes = getElementsByTagName("*")
     return (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
 }
+
+// Twitch shows "Twitch v<version>" at the bottom of Settings and on About; the bundle version joins it.
+internal fun labelPatchVersion(source: String, version: String): String {
+    val label = Regex("""(<string name="version_label">[^<]*%1[$]s)(</string>)""")
+    if (label.findAll(source).count() != 1) throw PatchException("Native settings: version label changed.")
+    val safe = version.filter { it.isLetterOrDigit() || it in ".-_" }.take(40)
+    return label.replace(source) { it.groupValues[1] + " \u00B7 Patches v" + safe + it.groupValues[2] }
+}
+
+internal fun patchBundleVersion(): String =
+    object {}.javaClass.getResourceAsStream("/twitch-patches-version.txt")?.bufferedReader()?.use { it.readText().trim() }
+        ?.takeIf { it.isNotEmpty() } ?: "dev"

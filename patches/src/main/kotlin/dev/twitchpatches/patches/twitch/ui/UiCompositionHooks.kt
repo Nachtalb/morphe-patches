@@ -55,15 +55,18 @@ internal fun BytecodePatchContext.injectUiComposition() {
     """, static = true))
     injectNativeUiMenus(contract)
     restoreVerticalLayoutControls(contract)
-    val train = VerticalHypeTrainContainerFingerprint(contract.composer).originalMethod
-    val trainWrapper = uiWrapper(train, "verticalHypeTrain", contract, """
-        const-string v1, "hide_hype_trains"
-        invoke-static {v1, v0}, $BRIDGE->hidden(Ljava/lang/String;${contract.composer})Z
-        move-result v1
-        if-nez v1, :done
-    """)
-    owner.methods.add(trainWrapper)
-    replaceUiCalls(nativeCallers(train), train.reference, trainWrapper)
+    optionalHook("Vertical View Hype Train (native)") {
+        val train = VerticalHypeTrainContainerFingerprint(contract.composer).originalMethod
+        val trainWrapper = uiWrapper(train, "verticalHypeTrain", contract, """
+            const-string v1, "hide_hype_trains"
+            invoke-static {v1, v0}, $BRIDGE->hidden(Ljava/lang/String;${contract.composer})Z
+            move-result v1
+            if-nez v1, :done
+        """)
+        val callers = nativeCallers(train)
+        owner.methods.add(trainWrapper)
+        replaceUiCalls(callers, train.reference, trainWrapper)
+    }
     for ((layout, renderer) in listOf("classic" to contract.classic, "vertical" to contract.vertical)) {
         for ((part, original) in contract.controls) {
             if (renderer.references().none { it.toString() == original.reference }) continue

@@ -8,20 +8,24 @@ import dev.twitchpatches.patches.twitch.shared.hermes.twitchBundle
 internal val reactNativeStreamAdsPatch = resourcePatch {
     dependsOn(reactNativeBridgePatch)
     execute {
-        val exports = MetroExports(twitchBundle())
+        val bundle = twitchBundle()
+        val exports = MetroExports(bundle)
+        // TheatreContent takes props since 32.x; 31.x read them from context.
+        val theatre = bundle.functions.filter { bundle.strings[it.name] == "TheatreContent" }.map { it.params }
+            .distinct().singleOrNull() ?: error("Modern Twitch: expected one TheatreContent arity.")
         val hook = exports.resolve("useControllerState", setOf("useRef", "useSyncExternalStore"), 4)
         exports.requireFunctionContract("useControllerState", 4, setOf("subscribe", "current", "has", "value"))
         val controller = exports.resolve("createAdStateController", setOf("createNativeModuleBacking"))
         exports.requireFunctionContract("createAdStateController", 2, setOf("getState", "subscribe", "subscribeCueEvents"))
-        exports.requireFunctionContract("TheatreContent", 1, setOf("adState", "useControllerState", "TheatreVideoComposition"))
+        exports.requireFunctionContract("TheatreContent", theatre, setOf("adState", "useControllerState", "TheatreVideoComposition"))
         exports.resolve("TheatreAdOverlays", setOf("adIsPlaying", "adState", "TheatreAdControlsOverlay"))
         val welcome = exports.resolve("useWelcomeBannerState", setOf("channelName", "adState", "useSyncExternalStore"))
         exports.requireFunctionContract("useWelcomeBannerState", 2,
             setOf("subscribe", "getState", "playing", "ad", "adFormat", "rollType"))
         exports.resolveMemo("WelcomeBanner", "WelcomeBannerImpl",
-            setOf("channelName", "isPreroll", "isLandscape", "playerWidth", "formatMessage",
+            setOf("channelName", "isPreroll", "presentation", "playerWidth", "formatMessage",
                 "Welcome! This ad supports {channelName}", "Thanks for watching this ad to support {channelName}"))
-        exports.requireFunctionContract("TheatreContent", 1,
+        exports.requireFunctionContract("TheatreContent", theatre,
             setOf("useWelcomeBannerState", "isShowing", "useTheatreLayout", "showStripWelcomeBanner",
                 "showInFlowWelcomeBanner", "WelcomeBanner"))
         get(RN_ASSET).appendText("\n" + assetSource("stream-ad-state.js")

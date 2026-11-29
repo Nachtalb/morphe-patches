@@ -6,6 +6,8 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import dev.twitchpatches.patches.twitch.shared.*
@@ -46,8 +48,9 @@ private class ChannelSkinHiddenStateFingerprint(
     returnType = "V",
 )
 
+/** [headerState] is set when the header renders a whole view state (32.x) instead of its sponsorship argument. */
 internal data class ChannelSkinContract(val banner: Method, val hide: Method, val header: Method,
-    val hidden: FieldReference)
+    val hidden: FieldReference, val headerState: FieldReference?)
 
 internal fun BytecodePatchContext.channelSkinContract(): ChannelSkinContract {
     val skin = ChannelSkinModelFingerprint.originalClassDef.type
@@ -71,11 +74,20 @@ internal fun BytecodePatchContext.channelSkinContract(): ChannelSkinContract {
 
     val headerMatches = ChannelSkinHeaderFingerprint.matchAllOrNull()
         ?: throw PatchException("Channel sponsorship: no header candidate matched.")
-    val header = headerMatches.map { it.originalMethod }.single {
+    val headers = headerMatches.map { it.originalMethod }
+    val header = headers.filter {
         it.parameterTypes.size == 4 &&
             it.parameterTypes[1].toString() == "Ltv/twitch/android/models/channel/ChannelModel;" &&
             it.parameterTypes.last().toString() == state
-    }
+    }.singleOrNull() ?: headers.filter {
+        it.parameterTypes.map(CharSequence::toString) == listOf(VIEW_STATE) && stateReads(it, state).size == 1
+    }.uniqueHook("native channel sponsorship header")
+    val headerState = if (header.parameterTypes.size == 1) stateReads(header, state).single().let { read ->
+        require(classDefBy(read.definingClass).fields.any { it.type == "Ltv/twitch/android/models/channel/ChannelModel;" }) {
+            "Channel sponsorship: header state no longer carries its channel."
+        }
+        read
+    } else null
 
     val hiddenClass = ChannelSkinHiddenStateFingerprint(state).originalClassDef
     val hidden = hiddenClass.fields.filter { field ->
@@ -84,5 +96,12 @@ internal fun BytecodePatchContext.channelSkinContract(): ChannelSkinContract {
             AccessFlags.STATIC.isSet(field.accessFlags)
     }.uniqueHook("native hidden channel sponsorship state")
 
-    return ChannelSkinContract(banner, hide, header, hidden)
+    return ChannelSkinContract(banner, hide, header, hidden, headerState)
 }
+
+private const val VIEW_STATE = "Ltv/twitch/android/core/mvp/viewdelegate/ViewDelegateState;"
+
+private fun stateReads(method: Method, state: String): List<FieldReference> = method.code()
+    .filter { it.opcode == Opcode.IGET_OBJECT }
+    .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+    .filter { it.type == state }

@@ -18,12 +18,15 @@ internal const val PICKER_BRIDGE = "Ldev/twitchpatches/extension/emotes/EmotePic
 internal const val PICKER_LIST = "Ljava/util/List;"
 internal const val PICKER_STRING = "Ljava/lang/String;"
 
+/** Sets the smooth scroller's target position: a field before 32.1.0, a setter afterwards. */
+internal data class PickerScrollTarget(val owner: String, val smali: String)
+
 internal data class NativePickerHooks(
     val presenter: ClassDef, val start: Method, val event: Method, val delegate: Method,
     val generic: Method, val input: Method, val unlocked: Method, val model: Method,
     val header: Method, val section: Method, val entries: FieldReference,
     val state: FieldReference, val update: MethodReference, val delegateList: FieldReference,
-    val layout: FieldReference, val smooth: MethodReference, val target: FieldReference,
+    val layout: FieldReference, val smooth: MethodReference, val target: PickerScrollTarget,
     val scroll: MethodReference, val url: Method, val imageBinder: Method,
 )
 
@@ -99,10 +102,22 @@ internal fun BytecodePatchContext.resolveNativePickerHooks(): NativePickerHooks 
         it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) ==
             listOf("Ljava/lang/Object;", "Landroid/content/Context;", "I")
     }.uniqueHook("picker smooth scroller")
-    val target = fields.filter { it.type == "I" }.uniqueHook("picker scroll target")
+    val renderCode = render.code()
+    val created = renderCode.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == smooth.toString() }
+    val target = when (val next = renderCode.getOrNull(created + 1)) {
+        null -> null
+        else -> when (val ref = (next as? ReferenceInstruction)?.reference) {
+            is FieldReference -> if (next.opcode == Opcode.IPUT && ref.type == "I")
+                PickerScrollTarget(ref.definingClass, "iput p2, v2, $ref") else null
+            is MethodReference -> if (next.opcode == Opcode.INVOKE_VIRTUAL && ref.returnType == "V" &&
+                ref.parameterTypes.map(CharSequence::toString) == listOf("I"))
+                PickerScrollTarget(ref.definingClass, "invoke-virtual {v2, p2}, $ref") else null
+            else -> null
+        }
+    } ?: error("Emotes: expected one picker scroll target after the smooth scroller.")
     val scroll = render.references().filterIsInstance<MethodReference>().filter {
-        it.parameterTypes.map(CharSequence::toString) == listOf(target.definingClass) && it.returnType == "V"
-    }.uniqueHook("picker scroll invocation")
+        it.parameterTypes.map(CharSequence::toString) == listOf(target.owner) && it.returnType == "V"
+    }.distinctBy { it.toString() }.uniqueHook("picker scroll invocation")
     val state = presenter.fields.filter { it.type == "Ltv/twitch/android/core/mvp/presenter/StateMachine;" }
         .uniqueHook("picker state machine")
     val update = classDefBy(state.type).methods.filter { it.isInstance(
@@ -120,7 +135,7 @@ internal fun BytecodePatchContext.resolveNativePickerHooks(): NativePickerHooks 
         .originalMethod
     return NativePickerHooks(presenter, start, event.constructor(listOf(PICKER_LIST, "Z")), delegate,
         genericConstructor, input.constructor(listOf(PICKER_STRING, PICKER_STRING, "Z")),
-        unlocked.constructor(listOf(generic.superclass.orEmpty(), input.type)), descriptor,
+        unlockedConstructor(unlocked, generic.superclass.orEmpty(), input.type), descriptor,
         header.constructor(listOf(PICKER_STRING, PICKER_STRING, PICKER_STRING, "Z")),
         section.constructor(listOf(header.superclass.orEmpty(), PICKER_LIST)), entries,
         state, update, delegateList, layout, smooth, target, scroll, url, imageBinder).also {
@@ -129,3 +144,9 @@ internal fun BytecodePatchContext.resolveNativePickerHooks(): NativePickerHooks 
         }
     }
 }
+
+/** The full Unlocked constructor (emote, input, modifier, variants); 32.1.0 dropped the two-argument default. */
+private fun unlockedConstructor(unlocked: ClassDef, emote: String, input: String) = unlocked.methods.filter {
+    val parameters = it.parameterTypes.map(CharSequence::toString)
+    it.name == "<init>" && parameters.size == 4 && parameters.take(2) == listOf(emote, input) && parameters[3] == PICKER_LIST
+}.uniqueHook("picker unlocked emote constructor")

@@ -12,6 +12,8 @@ import java.io.StringWriter
 internal val uiResourceIds = mutableMapOf<String, Long>()
 internal val uiViewTypes = linkedMapOf<String, String>()
 private const val VIEW_PACKAGE = "dev.twitchpatches.extension.ui.views."
+private val nativeChatContainers = mapOf("chat_wrapper" to "disable_chat",
+    "one_chat_overlay_container" to "disable_chat", "one_chat_message_input_view_container" to "disable_chat")
 
 internal fun ResourcePatchContext.prepareUiViewResources() {
     uiResourceIds.clear()
@@ -38,6 +40,11 @@ internal fun ResourcePatchContext.prepareUiViewResources() {
         "chat_header" to mapOf("extension_button_container" to "hide_channel_extensions", "leaderboards_icon" to "hide_leaderboards"),
         "chat_view_delegate" to mapOf("leaderboards_extensions_container" to "hide_channel_extensions",
             "leaderboards_container" to "hide_leaderboards"),
+        "viewer_landing" to mapOf("custom_create_bottom_nav_button" to "hide_create_button"),
+        "following_nav_rail_header" to mapOf("following_nav_rail_create_button" to "hide_create_button"),
+        "theatre_coordinator" to nativeChatContainers,
+        "theatre_coordinator_land" to nativeChatContainers,
+        "vertical_theatre_layout" to mapOf("vertical_theatre_chat_container" to "disable_chat"),
     )
     layouts.forEach { (name, controls) ->
         val file = get("res/layout/$name.xml")
