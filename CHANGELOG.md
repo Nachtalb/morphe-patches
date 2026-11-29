@@ -1,3 +1,10 @@
+## [1.1.0-dev.1](https://github.com/Nachtalb/morphe-patches/compare/v1.0.0...v1.1.0-dev.1) (2026-11-29)
+
+### ✨ New Features
+
+* **Twitch:** add custom UI options and target Twitch 32.2.0 ([fc10155](https://github.com/Nachtalb/morphe-patches/commit/fc101558a4ba8559a11348c87f22577551bc2798))
+* **Twitch:** import ryykitty/twitch-patched 1.6.0-dev.1 ([9041fa5](https://github.com/Nachtalb/morphe-patches/commit/9041fa562aa22e229978b9969fadb5219a841c35))
+
 ## 1.0.0 (2026-11-29)
 
 ### ✨ New Features
