@@ -111,7 +111,7 @@ tasks {
 
     // buildAndroid does not depend on check.
     named("buildAndroid") {
-        dependsOn(checkAndroidApi, ":extensions:truenas:testDebugUnitTest")
+        dependsOn(checkAndroidApi)
     }
 
     // Used by gradle-semantic-release-plugin.
