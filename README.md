@@ -13,11 +13,11 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
+> **[v1.0.0](https://github.com/Nachtalb/morphe-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
-<!-- Do not modify this section by hand. The patch list is generated when release.yml creates a new release. -->
-
-#### The list of patches is shown here after the first release.
-
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**TrueNAS Companion**](PATCHES.md#truenas-companion-comilytysmtruenas) | 3 | `1.0` | [`com.ilytysm.truenas`](https://play.google.com/store/apps/details?id=com.ilytysm.truenas) |
 <!-- PATCHES_END -->
 
 ## 🧑‍💻 Development
