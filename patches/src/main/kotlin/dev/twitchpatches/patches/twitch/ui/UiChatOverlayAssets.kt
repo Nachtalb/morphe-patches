@@ -9,7 +9,8 @@ internal fun renderUiChatOverlays(bundle: HermesBundle): String {
     val targets = mapOf(
         "BOARDS" to exports.resolve("ChannelLeaderboardStripHost", setOf("useChannelLeaderboard", "hiddenForTray", "ChatTopBannerCarousel")),
         "TRAIN_PLAYER" to exports.resolve("TheatrePlayerHypeTrain", setOf("ErrorBoundary")),
-        "TRAIN_SKYLINE" to exports.resolve("SkylineHypeTrainHost", setOf("useHighlightSelector", skylineRenderer(bundle), "HighlightChrome")),
+        "TRAIN_SKYLINE" to exports.resolve("SkylineHypeTrainHost",
+            setOf("useHighlightSelector", "useHypeTrainHighlightRegistration", "useSkylineHypeTrainExpanded")),
         "TRAIN_RENDERER" to exports.resolveDeferred("HypeTrainHighlightRenderer", setOf("highlight", "expanded", "onToggleExpanded")),
         "HIGHLIGHTS" to exports.resolve("useHighlightSelector", setOf("useContext", "useStore")),
     )
@@ -29,8 +30,3 @@ internal fun renderUiChatOverlays(bundle: HermesBundle): String {
     return source
 }
 
-// Twitch 32.1 renders the Skyline train through a switch between the classic and V3 banner renderers.
-// Both registrations use the same HypeTrain event type, so filtering by the classic registration still applies.
-private fun skylineRenderer(bundle: HermesBundle): String =
-    if (bundle.functions.any { bundle.strings[it.name] == "HypeTrainHighlightRendererSwitch" && it.params == 2 })
-        "HypeTrainHighlightRendererSwitch" else "HypeTrainHighlightRenderer"

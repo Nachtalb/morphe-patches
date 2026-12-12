@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -48,10 +49,19 @@ internal fun turboStartupDispatch(method: Method, model: String): Int {
         registers.registerE != modelRegister || registers.registerD != fragment.registerA ||
         registers.registerC != fragment.registerB || call.opcode != Opcode.INVOKE_VIRTUAL ||
         reference == null || reference.returnType != "V" || reference.parameterTypes.size != 2 ||
-        reference.parameterTypes.any { !it.toString().startsWith("L") } ||
-        code.getOrNull(singleton.index + 3)?.opcode != Opcode.RETURN_OBJECT)
+        reference.parameterTypes.any { !it.toString().startsWith("L") } || !returnsAfter(code, singleton.index + 3))
         throw PatchException("Turbo startup offer no longer has an isolated navigation dispatch")
     return singleton.index + 2
+}
+
+// 32.4.0 returns an explicit Unit.INSTANCE after the dispatch.
+private fun returnsAfter(code: List<Instruction>, index: Int): Boolean {
+    val next = code.getOrNull(index) ?: return false
+    if (next.opcode == Opcode.RETURN_OBJECT) return true
+    val unit = ((next as? ReferenceInstruction)?.reference as? FieldReference)?.type == "Lkotlin/Unit;"
+    val ret = code.getOrNull(index + 1)
+    return next.opcode == Opcode.SGET_OBJECT && unit && ret?.opcode == Opcode.RETURN_OBJECT &&
+        (ret as OneRegisterInstruction).registerA == (next as OneRegisterInstruction).registerA
 }
 
 internal fun BytecodePatchContext.hideTurboStartupOffer() {

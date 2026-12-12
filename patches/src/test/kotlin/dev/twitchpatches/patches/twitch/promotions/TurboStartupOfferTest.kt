@@ -13,7 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TurboStartupOfferTest {
-    private fun coroutine(modelArgument: String = "v2") = ImmutableMethod("Lsynthetic/Coroutine;", "invokeSuspend",
+    private fun coroutine(modelArgument: String = "v2", unitReturn: String = "") = ImmutableMethod("Lsynthetic/Coroutine;", "invokeSuspend",
         listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)), "Ljava/lang/Object;",
         AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(6)).toMutable().apply {
         addInstructionsWithLabels(0, """
@@ -21,6 +21,7 @@ class TurboStartupOfferTest {
             sget-object v2, Lsynthetic/Turbo;->INSTANCE:Lsynthetic/Turbo;
             iget-object v1, v0, Lsynthetic/Navigation;->fragment:Lsynthetic/Fragment;
             invoke-virtual {v0, v1, $modelArgument}, Lsynthetic/Navigation;->show(Lsynthetic/Fragment;Lsynthetic/Event;)V
+            $unitReturn
             return-object p1
         """)
     }
@@ -30,6 +31,16 @@ class TurboStartupOfferTest {
         assertEquals(3, turboStartupDispatch(method, "Lsynthetic/Turbo;"))
         assertEquals(Opcode.RETURN_OBJECT, method.code()[4].opcode)
         assertEquals(6, method.implementation?.registerCount)
+    }
+
+    @Test fun acceptsAnExplicitUnitReturnAfterTheDispatch() {
+        assertEquals(3, turboStartupDispatch(coroutine(unitReturn = "sget-object p1, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;"),
+            "Lsynthetic/Turbo;"))
+    }
+
+    @Test(expected = PatchException::class) fun rejectsWorkBetweenTheDispatchAndTheReturn() {
+        turboStartupDispatch(coroutine(unitReturn = "sget-object p1, Lsynthetic/Turbo;->INSTANCE:Lsynthetic/Turbo;"),
+            "Lsynthetic/Turbo;")
     }
 
     @Test(expected = PatchException::class) fun rejectsAChangedNavigationArgument() {

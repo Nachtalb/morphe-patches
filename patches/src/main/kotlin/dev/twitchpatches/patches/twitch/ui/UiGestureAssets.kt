@@ -9,8 +9,11 @@ internal fun renderUiGestures(bundle: HermesBundle): String {
     val exports = MetroExports(bundle)
     val layer = exports.resolve("VideoZoomLayer", setOf("slideEnabled", "onSlideDownMinimize", "compact", "useVideoZoom"))
     // Twitch's slide: claimed only for downward drags, minimizes through the callback and springs back when it returns false.
+    // 32.4.0 claims through shouldCaptureVideoMove, which folds the zoom pan into the same slide check.
+    val claim = if (bundle.functions.any { bundle.strings[it.name] == "shouldCaptureVideoMove" }) "shouldCaptureVideoMove"
+        else "shouldClaimSlide"
     exports.requireNestedContract("VideoZoomLayer",
-        setOf("makeSlideGesture", "shouldClaimSlide", "minimize", "springBack", "setFollow", "panHandlers", "-gesture-surface"))
+        setOf("makeSlideGesture", claim, "minimize", "springBack", "setFollow", "panHandlers", "-gesture-surface"))
     exports.requireNestedContract("TheatreVideoComposition",
         setOf("VideoZoomLayer", "slideEnabled", "onSlideDownMinimize", "startMinimizeTheatre", "theatre-video-zoom"))
     val zoom = exports.resolve("useVideoZoom", setOf("useState", "scale", "translateX", "translateY"), params = 1)
