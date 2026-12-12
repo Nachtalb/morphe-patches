@@ -28,7 +28,7 @@ val inspectPlaybackPatch = bytecodePatch(
                 }) throw PatchException("Playback trace cannot override final IVS response $name")
         }
         val cue = classDefBy("Lcom/twitchrn/player/AdMetadataCueRouter;").methods.filter {
-            it.isInstance(listOf("Ljava/lang/String;"), "V") &&
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.firstOrNull()?.toString() == "Ljava/lang/String;" &&
                 it.hasStrings("twitch-stitched-ad", "twitch-maf-ad", "twitch-stream-source")
         }.uniqueHook("React Native ad metadata router")
         applyIvsHttp(factory, "$TRACE->wrap(${IVS_NET}HttpClient;)${IVS_NET}HttpClient;")

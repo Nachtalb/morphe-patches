@@ -33,17 +33,13 @@ internal fun BytecodePatchContext.applyFrameTrace() {
     }.uniqueHook("IVS original statistics getter")
     if (!AccessFlags.PUBLIC.isSet(getter.accessFlags) || !AccessFlags.INTERFACE.isSet(classDefBy(PLAYER).accessFlags))
         throw PatchException("IVS frame trace requires a public player interface getter")
-    val owner = classDefBy("Lcom/twitchrn/player/PlayerEventPayloads;")
-    val signatures = listOf(
-        listOf("Lcom/amazonaws/ivs/player/MediaPlayer;", "I", "I") to "Lcom/facebook/react/bridge/WritableMap;",
-        listOf("Lcom/amazonaws/ivs/player/MediaPlayer;", "Lcom/facebook/react/bridge/WritableMap;", "I", "I") to "V",
-    )
-    val targets = signatures.map { (parameters, returns) ->
-        owner.methods.filter { it.parameterTypes.map { parameter -> parameter.toString() } == parameters &&
-            it.returnType == returns && !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null &&
-            it.references().any { ref -> ref.toString() == getter.reference } }
-            .uniqueHook("React Native statistics event")
+    val targets = mutableListOf<Method>()
+    classDefForEach { type ->
+        if (type.type.startsWith("Lcom/twitchrn/player/")) type.methods.filterTo(targets) {
+            it.implementation != null && it.references().any { ref -> ref.toString() == getter.reference }
+        }
     }
+    if (targets.isEmpty()) throw PatchException("Twitch patches: no React Native statistics read found.")
     val bridge = ImmutableMethod(FRAMES, "readNativeStatistics", listOf(ImmutableMethodParameter(PLAYER, null, null)),
         STATS, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value,
         null, null, MutableMethodImplementation(2)).toMutable()
