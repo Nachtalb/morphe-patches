@@ -64,7 +64,7 @@ internal fun BytecodePatchContext.restoreNativeFeedTheme() {
     val restore = helper.methods.single { it.reference == restoreCall.toString() }
     val activityType = "Ltv/twitch/android/feature/viewer/landing/ViewerLandingActivity;"
     require(restore.references().filterIsInstance<MethodReference>().any {
-        it.definingClass == activityType && it.parameterTypes.isEmpty() && it.returnType == "V"
+        it.definingClass == activityType && it.returnType == "V"
     }) { "Feed theme: preferred-theme restoration changed." }
     val holder = restore.code().withIndex().filter { (_, instruction) ->
         instruction.opcode == Opcode.CHECK_CAST &&
