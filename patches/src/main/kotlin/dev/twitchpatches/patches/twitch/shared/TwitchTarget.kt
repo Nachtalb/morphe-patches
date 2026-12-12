@@ -17,7 +17,12 @@ object TwitchTarget {
             AppTarget(
                 version = BASELINE_VERSION,
                 isExperimental = false,
-                description = "Latest stable Twitch release. Every hook resolves against the ARM64 original.",
+                description = "Recommended Twitch release. Every hook resolves against the ARM64 original.",
+            ),
+            AppTarget(
+                version = "32.4.0",
+                isExperimental = true,
+                description = "Newer Twitch release. Every patch applies; not yet tested on a device.",
             ),
         ),
     )
