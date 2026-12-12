@@ -6,8 +6,8 @@ internal object HermesFeedTheme {
     fun apply(bundle: HermesBundle): HermesBundle {
         val function = bundle.functions.single { bundle.strings[it.name] == "DiscoveryFeedContent" && it.params == 2 }
         val code = bundle.instructions(function)
-        val (index, replacement) = replacement(code, bundle.strings)
-        val offset = function.offset + code.take(index).sumOf(HermesOpcodes::size)
+        val (index, replacement) = replacement(code, bundle.strings, bundle.opcodes)
+        val offset = function.offset + code.take(index).sumOf(bundle.opcodes::size)
         val bytes = bundle.bytes.copyOf()
         replacement.copyInto(bytes, offset)
         MessageDigest.getInstance("SHA-1").digest(bytes.copyOfRange(0, bytes.size - 20))
@@ -17,7 +17,7 @@ internal object HermesFeedTheme {
         return updated
     }
 
-    internal fun replacement(code: List<HermesInstruction>, strings: List<String>): Pair<Int, ByteArray> {
+    internal fun replacement(code: List<HermesInstruction>, strings: List<String>, opcodes: HermesOpcodes): Pair<Int, ByteArray> {
         fun HermesInstruction.reads(symbol: String) = name.startsWith("GetById") && strings[args.last()] == symbol
         val theme = code.withIndex().single { it.value.reads("useTheme") }
         val call = code.getOrNull(theme.index + 1)
@@ -37,8 +37,8 @@ internal object HermesFeedTheme {
             code[dark.index - 1].name == "Call2") { "Feed theme: forced-dark selection changed." }
         val destination = dark.value.args[0]
         // Equal-length moves preserve function, branch and exception offsets.
-        val replacement = HermesOpcodes.move(destination, call.args[0]) + HermesOpcodes.move(destination, destination)
-        require(replacement.size == HermesOpcodes.size(dark.value)) { "Feed theme: instruction width changed." }
+        val replacement = opcodes.move(destination, call.args[0]) + opcodes.move(destination, destination)
+        require(replacement.size == opcodes.size(dark.value)) { "Feed theme: instruction width changed." }
         return dark.index to replacement
     }
 }

@@ -14,11 +14,19 @@ class HermesContractsTest {
         assertEquals(147, MetroExports(HermesBundle(fixture(147))).resolve("FixtureComponent", setOf("fixtureProp")).module)
     }
 
+    @Test fun decodesTheHermes99OpcodeNumbering() {
+        val bundle = HermesBundle(fixture(93, version = 99))
+        assertEquals(99, bundle.opcodes.version)
+        assertEquals(93, MetroExports(bundle).resolve("FixtureComponent", setOf("fixtureProp")).module)
+        val newArray = listOf(98, 99).map { v -> schema(v).indexOfFirst { it[0] == "NewArray" } }
+        assertNotEquals(newArray[0], newArray[1])
+    }
+
     @Test fun changedPropertiesAndMalformedInstructionsFailClosed() {
         val bundle = HermesBundle(fixture(12))
         assertThrows(IllegalArgumentException::class.java) { MetroExports(bundle).resolve("FixtureComponent", setOf("missingProp")) }
-        val opcode = schema.indexOfFirst { it[0] == "CreateClosure" }
-        assertThrows(IllegalArgumentException::class.java) { HermesOpcodes.decode(byteArrayOf(opcode.toByte(), 0), 0, 2) }
+        val opcode = schema(98).indexOfFirst { it[0] == "CreateClosure" }
+        assertThrows(IllegalArgumentException::class.java) { HermesOpcodes.of(98).decode(byteArrayOf(opcode.toByte(), 0), 0, 2) }
     }
 
     @Test fun sameNameFunctionsRequireAUniquePropertyContract() {
@@ -46,7 +54,7 @@ class HermesContractsTest {
     @Test fun modifiedBundleAndUnsupportedFormatFailClosed() {
         val changed = fixture(12); changed[changed.size - 1] = (changed.last().toInt() xor 1).toByte()
         assertThrows(IllegalArgumentException::class.java) { HermesBundle(changed) }
-        val unsupported = fixture(12); unsupported[8] = 99
+        val unsupported = fixture(12); unsupported[8] = 100
         assertThrows(IllegalArgumentException::class.java) { HermesBundle(unsupported) }
     }
 
@@ -68,10 +76,13 @@ class HermesContractsTest {
         }
     }
 
-    private val schema = requireNotNull(javaClass.getResourceAsStream("/hermes/hbc98.csv")).bufferedReader()
+    private fun schema(version: Int) = requireNotNull(javaClass.getResourceAsStream("/hermes/hbc$version.csv")).bufferedReader()
         .useLines { lines -> lines.filter { !it.startsWith('#') }.map { it.split(',') }.toList() }
 
+    private var version = 98
+
     private fun code(vararg instructions: Pair<String, List<Int>>): ByteArray {
+        val schema = schema(version)
         val bytes = ByteArrayOutputStream()
         instructions.forEach { (name, args) ->
             val index = schema.indexOfFirst { it.first() == name }; require(index >= 0)
@@ -109,7 +120,9 @@ class HermesContractsTest {
 
     private fun fixture(module: Int, memo: Boolean = false, deferred: Boolean = false, clobber: Boolean = false,
         component: String = "FixtureComponent", overwrittenExport: Boolean = false, arity: Int = 2,
-        objectExport: Boolean = false, duplicate: Boolean = false, duplicateHasProperty: Boolean = false): ByteArray {
+        objectExport: Boolean = false, duplicate: Boolean = false, duplicateHasProperty: Boolean = false,
+        version: Int = 98): ByteArray {
+        this.version = version
         val strings = listOf("global", "", "FixtureComponent", "__d", "fixtureProp", "memo", component)
         val bodies = listOf(
             code("TryGetById" to listOf(1, 0, 0, 3), "LoadConstInt" to listOf(4, module),
@@ -139,7 +152,7 @@ class HermesContractsTest {
         val codeAt = literalAt + if (objectExport) 20 else 0
         val result = ByteArray(codeAt + bodies.sumOf { it.size } + 20)
         val header = ByteBuffer.wrap(result).order(ByteOrder.LITTLE_ENDIAN)
-        header.putLong(0, 0x1f1903c103bc1fc6L); header.putInt(8, 98); header.putInt(32, result.size)
+        header.putLong(0, 0x1f1903c103bc1fc6L); header.putInt(8, version); header.putInt(32, result.size)
         header.putInt(40, bodies.size); header.putInt(52, strings.size); header.putInt(60, storageSize)
         if (objectExport) {
             header.putInt(80, 1); header.putInt(84, 5); header.putInt(88, 1)
