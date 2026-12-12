@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0-dev.1",
+  "version": "1.1.0-dev.2",
   "patches": [
     {
       "name": "7TV, FFZ, Chatterino and DankChat badges",
@@ -22,7 +22,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -49,7 +56,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -76,7 +90,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -103,7 +124,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -130,7 +158,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -157,7 +192,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -184,7 +226,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -211,7 +260,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -238,7 +294,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -265,7 +328,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -292,7 +362,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -319,7 +396,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -346,7 +430,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
@@ -373,7 +464,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Latest stable Twitch release. Every hook resolves against the ARM64 original."
+              "description": "Recommended Twitch release. Every hook resolves against the ARM64 original."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Newer Twitch release. Every patch applies; not yet tested on a device."
             }
           ]
         }
