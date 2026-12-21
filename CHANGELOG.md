@@ -1,3 +1,9 @@
+## [1.1.0-dev.4](https://github.com/Nachtalb/morphe-patches/compare/v1.1.0-dev.3...v1.1.0-dev.4) (2026-12-21)
+
+### ✨ New Features
+
+* **Twitch:** recommend Twitch 32.5.0 ([8f646dd](https://github.com/Nachtalb/morphe-patches/commit/8f646dd93d0d9d5f5dffb25d2bcdc708f9aecb35))
+
 ## [1.1.0-dev.3](https://github.com/Nachtalb/morphe-patches/compare/v1.1.0-dev.2...v1.1.0-dev.3) (2026-12-12)
 
 ### ✨ New Features
