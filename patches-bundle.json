@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-12T00:47:44",
-  "description": "## [1.1.0-dev.3](https://github.com/Nachtalb/morphe-patches/compare/v1.1.0-dev.2...v1.1.0-dev.3) (2026-12-12)\n\n### ✨ New Features\n\n* **Twitch:** recommend Twitch 32.4.0 ([7d6d61a](https://github.com/Nachtalb/morphe-patches/commit/7d6d61ab08645ba7bde969529cdae4aaad786ea1))",
-  "download_url": "https://github.com/Nachtalb/morphe-patches/releases/download/v1.1.0-dev.3/patches-1.1.0-dev.3.mpp",
+  "created_at": "2026-12-21T04:24:11",
+  "description": "## [1.1.0-dev.4](https://github.com/Nachtalb/morphe-patches/compare/v1.1.0-dev.3...v1.1.0-dev.4) (2026-12-21)\n\n### ✨ New Features\n\n* **Twitch:** recommend Twitch 32.5.0 ([8f646dd](https://github.com/Nachtalb/morphe-patches/commit/8f646dd93d0d9d5f5dffb25d2bcdc708f9aecb35))",
+  "download_url": "https://github.com/Nachtalb/morphe-patches/releases/download/v1.1.0-dev.4/patches-1.1.0-dev.4.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.3"
+  "version": "1.1.0-dev.4"
 }
